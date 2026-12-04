@@ -1,5 +1,5 @@
 import prisma from '../config/prisma.js';
-import { v4 as uuidv4 } from "uuid";
+import { v4 as uuidv4 } from 'uuid';
 
 // Aturan peminjaman — diambil dari .env supaya tidak perlu ubah kode
 export const LOAN_DURATION_DAYS = parseInt(process.env.LOAN_DURATION_DAYS) || 7;
@@ -61,7 +61,7 @@ const findCopyStatusByCode = async (code, tx = prisma) => {
     const error = new Error(
       `Status eksemplar dengan kode "${code}" belum diatur. Isi kolom code di menu Status Eksemplar.`
     );
-    error.code = "STATUS_NOT_CONFIGURED";
+    error.code = 'STATUS_NOT_CONFIGURED';
     throw error;
   }
 
@@ -77,14 +77,14 @@ const findLoanStatusByCode = async (code, tx = prisma) => {
     const error = new Error(
       `Status peminjaman dengan kode "${code}" belum diatur. Isi kolom code di menu Status Peminjaman.`
     );
-    error.code = "STATUS_NOT_CONFIGURED";
+    error.code = 'STATUS_NOT_CONFIGURED';
     throw error;
   }
 
   return status;
 };
 
-const buildWhere = (search = "", filters = {}) => ({
+const buildWhere = (search = '', filters = {}) => ({
   ...(filters.user_id && { user_id: filters.user_id }),
   ...(filters.book_copy_id && { book_copy_id: filters.book_copy_id }),
   ...(filters.loan_status_id && { loan_status_id: filters.loan_status_id }),
@@ -94,13 +94,13 @@ const buildWhere = (search = "", filters = {}) => ({
     OR: [
       { user: { name: { contains: search } } },
       { user: { member_id: { contains: search } } },
-      { book_copy: { barcode: { contains: search } } },
+      { book_copy: { id_number: { contains: search } } },
       { book_copy: { book: { title: { contains: search } } } },
     ],
   }),
 });
 
-export const getAllLoans = async (limit = 10, offset = 0, search = "", filters = {}) => {
+export const getAllLoans = async (limit = 10, offset = 0, search = '', filters = {}) => {
   try {
     const limitInt = parseInt(limit) || 10;
     const offsetInt = parseInt(offset) || 0;
@@ -113,16 +113,16 @@ export const getAllLoans = async (limit = 10, offset = 0, search = "", filters =
       orderBy: { borrow_date: 'desc' },
     });
   } catch (error) {
-    console.error("Error getting all loans:", error);
+    console.error('Error getting all loans:', error);
     throw error;
   }
 };
 
-export const countLoans = async (search = "", filters = {}) => {
+export const countLoans = async (search = '', filters = {}) => {
   try {
     return await prisma.loans.count({ where: buildWhere(search, filters) });
   } catch (error) {
-    console.error("Error counting loans:", error);
+    console.error('Error counting loans:', error);
     throw error;
   }
 };
@@ -134,7 +134,7 @@ export const getLoanById = async (id) => {
       include: loanInclude,
     });
   } catch (error) {
-    console.error("Error getting loan by id:", error);
+    console.error('Error getting loan by id:', error);
     throw error;
   }
 };
@@ -150,7 +150,7 @@ export const getLoansByUser = async (userId, activeOnly = false) => {
       orderBy: { borrow_date: 'desc' },
     });
   } catch (error) {
-    console.error("Error getting loans by user:", error);
+    console.error('Error getting loans by user:', error);
     throw error;
   }
 };
@@ -161,7 +161,7 @@ export const countActiveLoansByUser = async (userId) => {
       where: { user_id: userId, return_date: null },
     });
   } catch (error) {
-    console.error("Error counting active loans:", error);
+    console.error('Error counting active loans:', error);
     throw error;
   }
 };
@@ -173,7 +173,7 @@ export const getActiveLoanByCopy = async (bookCopyId) => {
       include: loanInclude,
     });
   } catch (error) {
-    console.error("Error getting active loan by copy:", error);
+    console.error('Error getting active loan by copy:', error);
     throw error;
   }
 };
@@ -189,7 +189,7 @@ export const getOverdueLoans = async () => {
       orderBy: { due_date: 'asc' },
     });
   } catch (error) {
-    console.error("Error getting overdue loans:", error);
+    console.error('Error getting overdue loans:', error);
     throw error;
   }
 };
@@ -241,7 +241,7 @@ export const borrowBook = async (data, userId) => {
       return loan;
     });
   } catch (error) {
-    console.error("Error borrowing book:", error);
+    console.error('Error borrowing book:', error);
     throw error;
   }
 };
@@ -260,14 +260,14 @@ export const returnBook = async (loanId, data, userId) => {
       });
 
       if (!loan) {
-        const error = new Error("Peminjaman tidak ditemukan");
-        error.code = "NOT_FOUND";
+        const error = new Error('Peminjaman tidak ditemukan');
+        error.code = 'NOT_FOUND';
         throw error;
       }
 
       if (loan.return_date) {
-        const error = new Error("Buku ini sudah dikembalikan sebelumnya");
-        error.code = "ALREADY_RETURNED";
+        const error = new Error('Buku ini sudah dikembalikan sebelumnya');
+        error.code = 'ALREADY_RETURNED';
         throw error;
       }
 
@@ -296,7 +296,7 @@ export const returnBook = async (loanId, data, userId) => {
       return updated;
     });
   } catch (error) {
-    console.error("Error returning book:", error);
+    console.error('Error returning book:', error);
     throw error;
   }
 };
@@ -309,14 +309,14 @@ export const extendLoan = async (loanId, days, userId) => {
     });
 
     if (!loan) {
-      const error = new Error("Peminjaman tidak ditemukan");
-      error.code = "NOT_FOUND";
+      const error = new Error('Peminjaman tidak ditemukan');
+      error.code = 'NOT_FOUND';
       throw error;
     }
 
     if (loan.return_date) {
-      const error = new Error("Buku ini sudah dikembalikan, tidak bisa diperpanjang");
-      error.code = "ALREADY_RETURNED";
+      const error = new Error('Buku ini sudah dikembalikan, tidak bisa diperpanjang');
+      error.code = 'ALREADY_RETURNED';
       throw error;
     }
 
@@ -334,7 +334,7 @@ export const extendLoan = async (loanId, days, userId) => {
       include: loanInclude,
     });
   } catch (error) {
-    console.error("Error extending loan:", error);
+    console.error('Error extending loan:', error);
     throw error;
   }
 };
@@ -362,7 +362,7 @@ export const markOverdueLoans = async (userId) => {
 
     return result.count;
   } catch (error) {
-    console.error("Error marking overdue loans:", error);
+    console.error('Error marking overdue loans:', error);
     throw error;
   }
 };
@@ -381,16 +381,16 @@ export const deleteLoan = async (id, userId) => {
 
     if (loan && !loan.return_date) {
       const error = new Error(
-        "Peminjaman yang masih aktif tidak dapat dihapus. Kembalikan bukunya terlebih dahulu."
+        'Peminjaman yang masih aktif tidak dapat dihapus. Kembalikan bukunya terlebih dahulu.'
       );
-      error.code = "IN_USE";
+      error.code = 'IN_USE';
       throw error;
     }
 
     const result = await prisma.loans.deleteMany({ where: { id: id } });
     return result.count > 0;
   } catch (error) {
-    console.error("Error deleting loan:", error);
+    console.error('Error deleting loan:', error);
     throw error;
   }
 };
@@ -408,7 +408,7 @@ export const getLoanStats = async () => {
 
     return { total, active, overdue, returned };
   } catch (error) {
-    console.error("Error getting loan stats:", error);
+    console.error('Error getting loan stats:', error);
     throw error;
   }
 };

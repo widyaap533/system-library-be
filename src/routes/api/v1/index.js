@@ -4,7 +4,6 @@ import express from 'express';
 import books from './bookRoutes.js';
 import authors from './authorRoutes.js';
 import subjects from './subjekRoutes.js';
-import digitalContents from './digitalContentRoutes.js';
 
 // Eksemplar
 import exemplars from './exemplarRoutes.js';
@@ -35,7 +34,6 @@ const router = express.Router();
 router.use(books);
 router.use(authors);
 router.use(subjects);
-router.use(digitalContents);
 
 // Eksemplar
 router.use(exemplars);

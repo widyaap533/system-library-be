@@ -1,7 +1,7 @@
 import prisma from '../config/prisma.js';
-import { v4 as uuidv4 } from "uuid";
+import { v4 as uuidv4 } from 'uuid';
 
-export const getAllAccessTypes = async (search = "") => {
+export const getAllAccessTypes = async (search = '') => {
   try {
     return await prisma.access_types.findMany({
       where: {
@@ -15,7 +15,7 @@ export const getAllAccessTypes = async (search = "") => {
       },
     });
   } catch (error) {
-    console.error("Error getting all access types:", error);
+    console.error('Error getting all access types:', error);
     throw error;
   }
 };
@@ -29,7 +29,7 @@ export const getAccessTypeById = async (id) => {
       },
     });
   } catch (error) {
-    console.error("Error getting access type by id:", error);
+    console.error('Error getting access type by id:', error);
     throw error;
   }
 };
@@ -43,7 +43,7 @@ export const getAccessTypeByName = async (name) => {
       },
     });
   } catch (error) {
-    console.error("Error getting access type by name:", error);
+    console.error('Error getting access type by name:', error);
     throw error;
   }
 };
@@ -64,7 +64,7 @@ export const createAccessType = async (data, userId) => {
       },
     });
   } catch (error) {
-    console.error("Error creating access type:", error);
+    console.error('Error creating access type:', error);
     throw error;
   }
 };
@@ -87,7 +87,7 @@ export const updateAccessType = async (id, data, userId) => {
 
     return result.count > 0;
   } catch (error) {
-    console.error("Error updating access type:", error);
+    console.error('Error updating access type:', error);
     throw error;
   }
 };
@@ -98,19 +98,11 @@ export const deleteAccessType = async (id, userId) => {
       where: { access_type_id: id },
     });
 
-    const usedByCategories = await prisma.categories.count({
-      where: { default_access_type_id: id, is_deleted: false },
-    });
-
-    if (usedByCopies > 0 || usedByCategories > 0) {
-      const parts = [];
-      if (usedByCopies > 0) parts.push(`${usedByCopies} eksemplar`);
-      if (usedByCategories > 0) parts.push(`${usedByCategories} kategori`);
-
+    if (usedByCopies > 0) {
       const error = new Error(
-        `Tipe akses masih dipakai oleh ${parts.join(' dan ')}. Tidak dapat dihapus.`
+        `Tipe akses masih dipakai oleh ${usedByCopies} eksemplar. Tidak dapat dihapus.`
       );
-      error.code = "IN_USE";
+      error.code = 'IN_USE';
       throw error;
     }
 
@@ -127,7 +119,7 @@ export const deleteAccessType = async (id, userId) => {
 
     return result.count > 0;
   } catch (error) {
-    console.error("Error deleting access type:", error);
+    console.error('Error deleting access type:', error);
     throw error;
   }
 };

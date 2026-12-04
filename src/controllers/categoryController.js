@@ -6,7 +6,6 @@ import {
   updateCategory,
   deleteCategory
 } from '../models/categoryModel.js';
-import { getAccessTypeById } from '../models/accessTypeModel.js';
 
 export const getCategories = async (req, res) => {
   try {
@@ -51,14 +50,6 @@ export const addCategory = async (req, res) => {
       return res.status(400).json({ message: 'Nama kategori wajib diisi' });
     }
 
-    // Akses bawaan boleh kosong, tapi kalau diisi harus benar-benar ada
-    if (data.default_access_type_id) {
-      const accessType = await getAccessTypeById(data.default_access_type_id);
-      if (!accessType) {
-        return res.status(400).json({ message: 'Tipe akses tidak ditemukan' });
-      }
-    }
-
     const duplicate = await getCategoryByName(data.name);
     if (duplicate) {
       return res.status(409).json({ message: 'Nama kategori sudah digunakan' });
@@ -85,13 +76,6 @@ export const editCategory = async (req, res) => {
     const existing = await getCategoryById(id);
     if (!existing) {
       return res.status(404).json({ message: 'Kategori tidak ditemukan' });
-    }
-
-    if (data.default_access_type_id) {
-      const accessType = await getAccessTypeById(data.default_access_type_id);
-      if (!accessType) {
-        return res.status(400).json({ message: 'Tipe akses tidak ditemukan' });
-      }
     }
 
     if (data.name && data.name !== existing.name) {

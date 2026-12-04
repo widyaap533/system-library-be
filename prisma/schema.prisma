@@ -1,21 +1,3 @@
-// =============================================================
-// SKEMA PERPUSTAKAAN — REVISI
-// Perubahan pokok dari versi lama:
-//  1. Atribut fisik/lokasi dipindah dari `books` ke `book_copies`
-//  2. `categories` sekarang terhubung ke eksemplar, bukan ke judul
-//  3. `statuses` dipecah jadi `copy_statuses` dan `loan_statuses`
-//  4. Ditambah `authors` + pivot (sebelumnya pengarang tidak ada sama sekali)
-//  5. Subjek jadi many-to-many
-//  6. Lokasi dipecah jadi `libraries` > `rooms`
-//  7. Akses berdiri sendiri, dengan default per kategori
-//  8. Penghapusan dibagi dua:
-//       - Data transaksi & katalog dihapus betulan (hard delete),
-//         dengan cascade ke baris yang memang milik induknya.
-//       - Tabel master tetap soft delete (is_deleted), supaya nilai
-//         dropdown yang pernah dipakai bisa dipensiunkan tanpa
-//         merusak baris lama yang menunjuk ke sana.
-// =============================================================
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -31,7 +13,6 @@ datasource db {
 
 model books {
   id                String  @id @default(uuid()) @db.Char(36)
-  bibid             String  @unique @db.VarChar(30) // 0010-0925000013
   title             String  @db.VarChar(500)
   edition           String? @db.VarChar(255)
   publication_place String? @db.VarChar(255) // Palu
@@ -40,20 +21,17 @@ model books {
 
   synopsis             String? @db.Text
   physical_description String? @db.VarChar(255) // 85 hlm : Ilus ; 21,5 x 24,3 cm
-  call_number          String? @db.VarChar(100) // 915.44.31 RUS k
 
   created_at DateTime @default(now())
   created_by String   @db.Char(36)
   updated_at DateTime @updatedAt
   updated_by String   @db.Char(36)
 
-  authors          book_authors[]
-  subjects         book_subjects[]
-  digital_contents digital_contents[]
-  book_copies      book_copies[]
+  authors     book_authors[]
+  subjects    book_subjects[]
+  book_copies book_copies[]
 
   @@index([title])
-  @@index([call_number])
 }
 
 model authors {
@@ -118,31 +96,12 @@ model book_subjects {
   @@index([subject_id])
 }
 
-model digital_contents {
-  id      String  @id @default(uuid()) @db.Char(36)
-  book_id String  @db.Char(36)
-  title   String  @db.VarChar(255)
-  url     String  @db.VarChar(500)
-  mime    String? @db.VarChar(100)
-  size    Int? // byte
-
-  created_at DateTime @default(now())
-  created_by String   @db.Char(36)
-  updated_at DateTime @updatedAt
-  updated_by String   @db.Char(36)
-
-  book books @relation(fields: [book_id], references: [id], onDelete: Cascade)
-
-  @@index([book_id])
-}
-
 // =============================================================
 // EKSEMPLAR (per kopi fisik) — HARD DELETE
 // =============================================================
 
 model book_copies {
   id               String   @id @default(uuid()) @db.Char(36)
-  barcode          String   @unique @db.VarChar(30) // 5142
   id_number        String   @unique @db.VarChar(30) // nomor induk: 5142
   acquisition_date DateTime @db.Date // 2025-09-03
   opac_active      Boolean  @default(true) // kolom OPAC: Aktif / Tidak
@@ -261,16 +220,11 @@ model categories {
   id   String @id @default(uuid()) @db.Char(36)
   name String @db.VarChar(255) // Koleksi Umum / Koleksi Referensi / Koleksi Deposit
 
-  // Mengisi Akses secara otomatis di form, tapi tetap bisa diubah per eksemplar.
-  default_access_type_id String? @db.Char(36)
-
   is_deleted Boolean  @default(false)
   created_at DateTime @default(now())
   created_by String   @db.Char(36)
   updated_at DateTime @updatedAt
   updated_by String   @db.Char(36)
-
-  default_access_type access_types? @relation("CategoryDefaultAccess", fields: [default_access_type_id], references: [id])
 
   book_copies book_copies[]
 }
@@ -286,8 +240,7 @@ model access_types {
   updated_at DateTime @updatedAt
   updated_by String   @db.Char(36)
 
-  book_copies            book_copies[]
-  default_for_categories categories[]  @relation("CategoryDefaultAccess")
+  book_copies book_copies[]
 }
 
 model physical_formats {
