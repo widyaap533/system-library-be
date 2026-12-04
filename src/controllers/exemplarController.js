@@ -2,7 +2,6 @@ import {
   getAllExemplars,
   countExemplars,
   getExemplarById,
-  getExemplarByBarcode,
   getExemplarByIdNumber,
   getExemplarsByBook,
   getAvailableExemplarsByBook,
@@ -72,25 +71,6 @@ export const getExemplar = async (req, res) => {
   }
 };
 
-export const getExemplarByBarcodeHandler = async (req, res) => {
-  try {
-    const { barcode } = req.params;
-    const data = await getExemplarByBarcode(barcode);
-
-    if (!data) {
-      return res.status(404).json({ message: 'Eksemplar dengan barcode tersebut tidak ditemukan' });
-    }
-
-    res.json({
-      message: 'Data eksemplar berhasil diambil',
-      data: data
-    });
-  } catch (error) {
-    console.error('Get exemplar by barcode error:', error);
-    res.status(500).json({ message: 'Terjadi kesalahan server' });
-  }
-};
-
 export const getExemplarsByBookHandler = async (req, res) => {
   try {
     const { bookId } = req.params;
@@ -106,7 +86,6 @@ export const getExemplarsByBookHandler = async (req, res) => {
       message: 'Data eksemplar berhasil diambil',
       book: {
         id: book.id,
-        bibid: book.bibid,
         title: book.title
       },
       data: data
@@ -152,13 +131,13 @@ export const addExemplar = async (req, res) => {
     const userId = req.user?.id || 'system';
 
     const required = [
-      'barcode',
       'id_number',
       'acquisition_date',
       'book_id',
       'physical_format_id',
       'resource_type_id',
       'category_id',
+      'access_type_id',
       'copy_status_id',
       'room_id'
     ];
@@ -186,21 +165,6 @@ export const addExemplar = async (req, res) => {
       return res.status(400).json({ message: 'Ruang tidak ditemukan' });
     }
 
-    // Akses boleh dikosongkan; kalau begitu dipakai akses bawaan kategori
-    if (!data.access_type_id) {
-      if (!category.default_access_type_id) {
-        return res.status(400).json({
-          message: 'Akses wajib diisi karena kategori ini tidak punya akses bawaan'
-        });
-      }
-      data.access_type_id = category.default_access_type_id;
-    }
-
-    const duplicateBarcode = await getExemplarByBarcode(data.barcode);
-    if (duplicateBarcode) {
-      return res.status(409).json({ message: 'Barcode sudah digunakan oleh eksemplar lain' });
-    }
-
     const duplicateIdNumber = await getExemplarByIdNumber(data.id_number);
     if (duplicateIdNumber) {
       return res.status(409).json({ message: 'Nomor induk sudah digunakan oleh eksemplar lain' });
@@ -214,7 +178,7 @@ export const addExemplar = async (req, res) => {
     });
   } catch (error) {
     if (error.code === 'P2002') {
-      return res.status(409).json({ message: 'Barcode atau nomor induk sudah digunakan' });
+      return res.status(409).json({ message: 'Nomor induk sudah digunakan oleh eksemplar lain' });
     }
     if (error.code === 'P2003') {
       return res.status(400).json({ message: 'Ada data relasi yang tidak valid' });
@@ -233,13 +197,6 @@ export const editExemplar = async (req, res) => {
     const existing = await getExemplarById(id);
     if (!existing) {
       return res.status(404).json({ message: 'Eksemplar tidak ditemukan' });
-    }
-
-    if (data.barcode && data.barcode !== existing.barcode) {
-      const duplicate = await getExemplarByBarcode(data.barcode);
-      if (duplicate) {
-        return res.status(409).json({ message: 'Barcode sudah digunakan oleh eksemplar lain' });
-      }
     }
 
     if (data.id_number && data.id_number !== existing.id_number) {
@@ -261,7 +218,7 @@ export const editExemplar = async (req, res) => {
     });
   } catch (error) {
     if (error.code === 'P2002') {
-      return res.status(409).json({ message: 'Barcode atau nomor induk sudah digunakan' });
+      return res.status(409).json({ message: 'Nomor induk sudah digunakan oleh eksemplar lain' });
     }
     if (error.code === 'P2003') {
       return res.status(400).json({ message: 'Ada data relasi yang tidak valid' });

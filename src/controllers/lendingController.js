@@ -14,7 +14,7 @@ import {
   getLoanStats,
   MAX_ACTIVE_LOANS
 } from '../models/lendingModel.js';
-import { getExemplarById, getExemplarByBarcode } from '../models/exemplarModel.js';
+import { getExemplarById, getExemplarByIdNumber } from '../models/exemplarModel.js';
 import { getUserById } from '../models/userModel.js';
 
 export const getLoans = async (req, res) => {
@@ -131,18 +131,18 @@ export const borrow = async (req, res) => {
       return res.status(400).json({ message: 'Anggota (user_id) wajib diisi' });
     }
 
-    if (!data.book_copy_id && !data.barcode) {
+    if (!data.book_copy_id && !data.id_number) {
       return res.status(400).json({
-        message: 'Eksemplar wajib diisi, lewat book_copy_id atau barcode'
+        message: 'Eksemplar wajib diisi, lewat book_copy_id atau id_number'
       });
     }
 
-    // Petugas boleh memindai barcode, tidak harus tahu id-nya
+    // Petugas boleh memasukkan nomor induk, tidak harus tahu id-nya
     let exemplar;
     if (data.book_copy_id) {
       exemplar = await getExemplarById(data.book_copy_id);
     } else {
-      exemplar = await getExemplarByBarcode(data.barcode);
+      exemplar = await getExemplarByIdNumber(data.id_number);
       if (exemplar) data.book_copy_id = exemplar.id;
     }
 

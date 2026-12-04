@@ -1,7 +1,6 @@
 import prisma from '../config/prisma.js';
-import { v4 as uuidv4 } from "uuid";
+import { v4 as uuidv4 } from 'uuid';
 
-// Relasi yang selalu ikut diambil untuk satu judul buku
 const bookInclude = {
   authors: {
     include: { author: true },
@@ -10,21 +9,17 @@ const bookInclude = {
   subjects: {
     include: { subject: true },
   },
-  digital_contents: true,
   _count: {
     select: {
       book_copies: true,
-      digital_contents: true,
     },
   },
 };
 
-const buildWhere = (search = "") => ({
+const buildWhere = (search = '') => ({
   ...(search && {
     OR: [
       { title: { contains: search } },
-      { bibid: { contains: search } },
-      { call_number: { contains: search } },
       { publisher: { contains: search } },
       {
         authors: {
@@ -37,7 +32,7 @@ const buildWhere = (search = "") => ({
   }),
 });
 
-export const getAllBooks = async (limit = 10, offset = 0, search = "") => {
+export const getAllBooks = async (limit = 10, offset = 0, search = '') => {
   try {
     const limitInt = parseInt(limit) || 10;
     const offsetInt = parseInt(offset) || 0;
@@ -52,18 +47,18 @@ export const getAllBooks = async (limit = 10, offset = 0, search = "") => {
       },
     });
   } catch (error) {
-    console.error("Error getting all books:", error);
+    console.error('Error getting all books:', error);
     throw error;
   }
 };
 
-export const countBooks = async (search = "") => {
+export const countBooks = async (search = '') => {
   try {
     return await prisma.books.count({
       where: buildWhere(search),
     });
   } catch (error) {
-    console.error("Error counting books:", error);
+    console.error('Error counting books:', error);
     throw error;
   }
 };
@@ -75,26 +70,13 @@ export const getBookById = async (id) => {
       include: bookInclude,
     });
   } catch (error) {
-    console.error("Error getting book by id:", error);
-    throw error;
-  }
-};
-
-export const getBookByBibid = async (bibid) => {
-  try {
-    return await prisma.books.findFirst({
-      where: { bibid: bibid },
-      include: bookInclude,
-    });
-  } catch (error) {
-    console.error("Error getting book by bibid:", error);
+    console.error('Error getting book by id:', error);
     throw error;
   }
 };
 
 export const createBook = async (bookData, userId) => {
   const {
-    bibid,
     title,
     edition,
     publication_place,
@@ -102,7 +84,6 @@ export const createBook = async (bookData, userId) => {
     publication_year,
     synopsis,
     physical_description,
-    call_number,
     author_ids = [], // array id pengarang, urut sesuai urutan tampil
     subject_ids = [], // array id subjek
   } = bookData;
@@ -113,7 +94,6 @@ export const createBook = async (bookData, userId) => {
     const newBook = await prisma.books.create({
       data: {
         id: id,
-        bibid: bibid,
         title: title,
         edition: edition,
         publication_place: publication_place,
@@ -121,7 +101,6 @@ export const createBook = async (bookData, userId) => {
         publication_year: publication_year ? parseInt(publication_year) : null,
         synopsis: synopsis,
         physical_description: physical_description,
-        call_number: call_number,
         created_by: userId,
         updated_by: userId,
         authors: {
@@ -145,14 +124,13 @@ export const createBook = async (bookData, userId) => {
 
     return newBook;
   } catch (error) {
-    console.error("Error creating book:", error);
+    console.error('Error creating book:', error);
     throw error;
   }
 };
 
 export const updateBook = async (id, bookData, userId) => {
   const {
-    bibid,
     title,
     edition,
     publication_place,
@@ -160,7 +138,6 @@ export const updateBook = async (id, bookData, userId) => {
     publication_year,
     synopsis,
     physical_description,
-    call_number,
     author_ids,
     subject_ids,
   } = bookData;
@@ -171,7 +148,6 @@ export const updateBook = async (id, bookData, userId) => {
       await tx.books.update({
         where: { id: id },
         data: {
-          bibid: bibid,
           title: title,
           edition: edition,
           publication_place: publication_place,
@@ -181,7 +157,6 @@ export const updateBook = async (id, bookData, userId) => {
           }),
           synopsis: synopsis,
           physical_description: physical_description,
-          call_number: call_number,
           updated_by: userId,
         },
       });
@@ -219,15 +194,15 @@ export const updateBook = async (id, bookData, userId) => {
 
     return true;
   } catch (error) {
-    console.error("Error updating book:", error);
+    console.error('Error updating book:', error);
     throw error;
   }
 };
 
 export const deleteBook = async (id, userId) => {
   try {
-    // Hard delete. Eksemplar, kaitan pengarang, kaitan subjek, dan
-    // konten digital ikut terhapus lewat onDelete: Cascade di schema.
+    // Hard delete. Eksemplar, kaitan pengarang, dan kaitan subjek ikut
+    // terhapus lewat onDelete: Cascade di schema.
     // Riwayat peminjaman eksemplar tersebut juga ikut.
     const result = await prisma.books.deleteMany({
       where: { id: id },
@@ -235,7 +210,7 @@ export const deleteBook = async (id, userId) => {
 
     return result.count > 0;
   } catch (error) {
-    console.error("Error deleting book:", error);
+    console.error('Error deleting book:', error);
     throw error;
   }
 };
@@ -251,7 +226,7 @@ export const getBooksBySubject = async (subjectId) => {
       include: bookInclude,
     });
   } catch (error) {
-    console.error("Error getting books by subject:", error);
+    console.error('Error getting books by subject:', error);
     throw error;
   }
 };
@@ -267,7 +242,7 @@ export const getBooksByAuthor = async (authorId) => {
       include: bookInclude,
     });
   } catch (error) {
-    console.error("Error getting books by author:", error);
+    console.error('Error getting books by author:', error);
     throw error;
   }
 };

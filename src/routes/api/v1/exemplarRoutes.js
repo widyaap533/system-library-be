@@ -2,7 +2,6 @@ import express from 'express';
 import {
   getExemplars,
   getExemplar,
-  getExemplarByBarcodeHandler,
   getExemplarsByBookHandler,
   getAvailableExemplarsByBookHandler,
   getStats,
@@ -16,9 +15,8 @@ const router = express.Router();
 
 // Public routes
 // Route yang lebih spesifik harus di atas '/exemplar/:id',
-// kalau tidak 'stats' dan 'barcode' akan tertangkap sebagai :id
+// kalau tidak 'stats' akan tertangkap sebagai :id
 router.get('/exemplar/stats', getStats);
-router.get('/exemplar/barcode/:barcode', getExemplarByBarcodeHandler);
 router.get('/exemplar/book/:bookId', getExemplarsByBookHandler);
 router.get('/exemplar/book/:bookId/available', getAvailableExemplarsByBookHandler);
 router.get('/exemplar', getExemplars);

@@ -2,7 +2,6 @@ import {
   getAllBooks,
   countBooks,
   getBookById,
-  getBookByBibid,
   createBook,
   updateBook,
   deleteBook,
@@ -60,13 +59,8 @@ export const addBook = async (req, res) => {
     const bookData = req.body;
     const userId = req.user?.id || 'system';
 
-    if (!bookData.bibid || !bookData.title) {
-      return res.status(400).json({ message: 'BIBID dan judul (title) wajib diisi' });
-    }
-
-    const duplicate = await getBookByBibid(bookData.bibid);
-    if (duplicate) {
-      return res.status(409).json({ message: 'BIBID sudah digunakan oleh buku lain' });
+    if (!bookData.title) {
+      return res.status(400).json({ message: 'Judul (title) wajib diisi' });
     }
 
     const newBook = await createBook(bookData, userId);
@@ -76,10 +70,6 @@ export const addBook = async (req, res) => {
       data: newBook
     });
   } catch (error) {
-    // Jaga-jaga kalau dua request masuk bersamaan dan lolos pengecekan di atas
-    if (error.code === 'P2002') {
-      return res.status(409).json({ message: 'BIBID sudah digunakan oleh buku lain' });
-    }
     console.error('Add book error:', error);
     res.status(500).json({ message: 'Terjadi kesalahan server' });
   }
@@ -96,13 +86,6 @@ export const editBook = async (req, res) => {
       return res.status(404).json({ message: 'Buku tidak ditemukan' });
     }
 
-    if (bookData.bibid && bookData.bibid !== existingBook.bibid) {
-      const duplicate = await getBookByBibid(bookData.bibid);
-      if (duplicate) {
-        return res.status(409).json({ message: 'BIBID sudah digunakan oleh buku lain' });
-      }
-    }
-
     await updateBook(id, bookData, userId);
 
     // Ambil ulang supaya yang dikembalikan data asli dari database,
@@ -114,9 +97,6 @@ export const editBook = async (req, res) => {
       data: updatedBook
     });
   } catch (error) {
-    if (error.code === 'P2002') {
-      return res.status(409).json({ message: 'BIBID sudah digunakan oleh buku lain' });
-    }
     console.error('Edit book error:', error);
     res.status(500).json({ message: 'Terjadi kesalahan server' });
   }

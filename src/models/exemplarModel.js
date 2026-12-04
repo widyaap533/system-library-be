@@ -1,8 +1,6 @@
 import prisma from '../config/prisma.js';
-import { v4 as uuidv4 } from "uuid";
+import { v4 as uuidv4 } from 'uuid';
 
-// Semua relasi yang dibutuhkan halaman eksemplar.
-// Lokasi Perpustakaan ikut terbawa lewat room.library.
 const exemplarInclude = {
   book: {
     include: {
@@ -32,7 +30,7 @@ const exemplarInclude = {
  *   85 hlm : Ilus ; 21,5 x 24,3 cm
  */
 export const formatBibliographic = (book) => {
-  if (!book) return "";
+  if (!book) return '';
 
   const authorNames = (book.authors || [])
     .map((ba) => ba.author?.name)
@@ -73,7 +71,7 @@ const withBibliographic = (copy) => {
   return { ...copy, data_bibliografis: formatBibliographic(copy.book) };
 };
 
-const buildWhere = (search = "", filters = {}) => ({
+const buildWhere = (search = '', filters = {}) => ({
   ...(filters.book_id && { book_id: filters.book_id }),
   ...(filters.category_id && { category_id: filters.category_id }),
   ...(filters.room_id && { room_id: filters.room_id }),
@@ -81,11 +79,8 @@ const buildWhere = (search = "", filters = {}) => ({
   ...(filters.access_type_id && { access_type_id: filters.access_type_id }),
   ...(search && {
     OR: [
-      { barcode: { contains: search } },
       { id_number: { contains: search } },
       { book: { title: { contains: search } } },
-      { book: { bibid: { contains: search } } },
-      { book: { call_number: { contains: search } } },
       {
         book: {
           authors: {
@@ -99,7 +94,7 @@ const buildWhere = (search = "", filters = {}) => ({
   }),
 });
 
-export const getAllExemplars = async (limit = 10, offset = 0, search = "", filters = {}) => {
+export const getAllExemplars = async (limit = 10, offset = 0, search = '', filters = {}) => {
   try {
     const limitInt = parseInt(limit) || 10;
     const offsetInt = parseInt(offset) || 0;
@@ -114,18 +109,18 @@ export const getAllExemplars = async (limit = 10, offset = 0, search = "", filte
 
     return rows.map(withBibliographic);
   } catch (error) {
-    console.error("Error getting all exemplars:", error);
+    console.error('Error getting all exemplars:', error);
     throw error;
   }
 };
 
-export const countExemplars = async (search = "", filters = {}) => {
+export const countExemplars = async (search = '', filters = {}) => {
   try {
     return await prisma.book_copies.count({
       where: buildWhere(search, filters),
     });
   } catch (error) {
-    console.error("Error counting exemplars:", error);
+    console.error('Error counting exemplars:', error);
     throw error;
   }
 };
@@ -139,22 +134,7 @@ export const getExemplarById = async (id) => {
 
     return withBibliographic(row);
   } catch (error) {
-    console.error("Error getting exemplar by id:", error);
-    throw error;
-  }
-};
-
-// Dipakai saat petugas memindai barcode di meja sirkulasi
-export const getExemplarByBarcode = async (barcode) => {
-  try {
-    const row = await prisma.book_copies.findFirst({
-      where: { barcode: barcode },
-      include: exemplarInclude,
-    });
-
-    return withBibliographic(row);
-  } catch (error) {
-    console.error("Error getting exemplar by barcode:", error);
+    console.error('Error getting exemplar by id:', error);
     throw error;
   }
 };
@@ -168,7 +148,7 @@ export const getExemplarByIdNumber = async (idNumber) => {
 
     return withBibliographic(row);
   } catch (error) {
-    console.error("Error getting exemplar by id number:", error);
+    console.error('Error getting exemplar by id number:', error);
     throw error;
   }
 };
@@ -179,12 +159,12 @@ export const getExemplarsByBook = async (bookId) => {
     const rows = await prisma.book_copies.findMany({
       where: { book_id: bookId },
       include: exemplarInclude,
-      orderBy: { barcode: 'asc' },
+      orderBy: { id_number: 'asc' },
     });
 
     return rows.map(withBibliographic);
   } catch (error) {
-    console.error("Error getting exemplars by book:", error);
+    console.error('Error getting exemplars by book:', error);
     throw error;
   }
 };
@@ -198,19 +178,18 @@ export const getAvailableExemplarsByBook = async (bookId) => {
         access_type: { is_borrowable: true },
       },
       include: exemplarInclude,
-      orderBy: { barcode: 'asc' },
+      orderBy: { id_number: 'asc' },
     });
 
     return rows.map(withBibliographic);
   } catch (error) {
-    console.error("Error getting available exemplars by book:", error);
+    console.error('Error getting available exemplars by book:', error);
     throw error;
   }
 };
 
 export const createExemplar = async (data, userId) => {
   const {
-    barcode,
     id_number,
     acquisition_date,
     opac_active,
@@ -230,7 +209,6 @@ export const createExemplar = async (data, userId) => {
     const row = await prisma.book_copies.create({
       data: {
         id: id,
-        barcode: barcode,
         id_number: id_number,
         acquisition_date: new Date(acquisition_date),
         opac_active: opac_active ?? true,
@@ -250,14 +228,13 @@ export const createExemplar = async (data, userId) => {
 
     return withBibliographic(row);
   } catch (error) {
-    console.error("Error creating exemplar:", error);
+    console.error('Error creating exemplar:', error);
     throw error;
   }
 };
 
 export const updateExemplar = async (id, data, userId) => {
   const {
-    barcode,
     id_number,
     acquisition_date,
     opac_active,
@@ -275,7 +252,6 @@ export const updateExemplar = async (id, data, userId) => {
     const result = await prisma.book_copies.updateMany({
       where: { id: id },
       data: {
-        ...(barcode !== undefined && { barcode: barcode }),
         ...(id_number !== undefined && { id_number: id_number }),
         ...(acquisition_date && { acquisition_date: new Date(acquisition_date) }),
         ...(opac_active !== undefined && { opac_active: opac_active }),
@@ -293,7 +269,7 @@ export const updateExemplar = async (id, data, userId) => {
 
     return result.count > 0;
   } catch (error) {
-    console.error("Error updating exemplar:", error);
+    console.error('Error updating exemplar:', error);
     throw error;
   }
 };
@@ -311,7 +287,7 @@ export const updateExemplarStatus = async (id, copyStatusId, userId) => {
 
     return result.count > 0;
   } catch (error) {
-    console.error("Error updating exemplar status:", error);
+    console.error('Error updating exemplar status:', error);
     throw error;
   }
 };
@@ -327,7 +303,7 @@ export const deleteExemplar = async (id, userId) => {
 
     return result.count > 0;
   } catch (error) {
-    console.error("Error deleting exemplar:", error);
+    console.error('Error deleting exemplar:', error);
     throw error;
   }
 };
@@ -359,7 +335,7 @@ export const getExemplarStats = async () => {
 
     return { total: total, by_status: detail };
   } catch (error) {
-    console.error("Error getting exemplar stats:", error);
+    console.error('Error getting exemplar stats:', error);
     throw error;
   }
 };
